@@ -1,16 +1,28 @@
 package socket
 
 import (
+	"bufio"
 	"fmt"
 	"net"
+	"sync"
+	"time"
 
 	"github.com/viher3/gorat-client/config"
 )
 
-func ConnectToServer(cnf *config.Config) (net.Conn, error) {
+const maxMessageSize = 10 * 1024 * 1024 // 10 MB
+
+type Connection struct {
+	Conn    net.Conn
+	scanner *bufio.Scanner
+	mu      sync.Mutex
+}
+
+func ConnectToServer(cnf *config.Config) (*Connection, error) {
 	fmt.Println("Connecting to the server " + cnf.ServerAddress + " ...")
 
-	conn, err := net.Dial("tcp", cnf.ServerAddress)
+	timeout := time.Duration(cnf.TimeoutInSeconds) * time.Second
+	conn, err := net.DialTimeout("tcp", cnf.ServerAddress, timeout)
 	if err != nil {
 		fmt.Println("Error connecting to the server:", err)
 		return nil, err
@@ -18,13 +30,17 @@ func ConnectToServer(cnf *config.Config) (net.Conn, error) {
 
 	fmt.Println("Connection success.")
 
-	return conn, err
+	scanner := bufio.NewScanner(conn)
+	scanner.Buffer(make([]byte, 0, maxMessageSize), maxMessageSize)
+
+	return &Connection{Conn: conn, scanner: scanner}, nil
 }
 
-func SendMessage(conn net.Conn, message string) error {
-	fmt.Println("Sending message: " + message)
-	_, err := conn.Write([]byte(message))
+func SendMessage(c *Connection, message string) error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
 
+	_, err := c.Conn.Write([]byte(message))
 	if err != nil {
 		fmt.Println("Error sending message:", err)
 	}
@@ -32,15 +48,20 @@ func SendMessage(conn net.Conn, message string) error {
 	return err
 }
 
-func ReceiveMessage(conn net.Conn) (string, error) {
-	buffer := make([]byte, 4096)
-	n, err := conn.Read(buffer)
-	if err != nil {
+func ReceiveMessage(c *Connection) (string, error) {
+	if c.scanner.Scan() {
+		return c.scanner.Text(), nil
+	}
+	if err := c.scanner.Err(); err != nil {
 		return "", err
 	}
-	return string(buffer[:n]), nil
+	return "", fmt.Errorf("connection closed")
 }
 
-func CloseConnection(conn net.Conn) error {
-	return conn.Close()
+func SetReadDeadline(c *Connection, d time.Duration) error {
+	return c.Conn.SetReadDeadline(time.Now().Add(d))
+}
+
+func CloseConnection(c *Connection) error {
+	return c.Conn.Close()
 }

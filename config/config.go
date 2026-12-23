@@ -2,6 +2,8 @@ package config
 
 import (
 	"flag"
+	"fmt"
+	"time"
 )
 
 type Config struct {
@@ -11,6 +13,8 @@ type Config struct {
 	WaitTimeUntilServerConnectionRetryInSeconds int
 	WaitTimeUntilMessageReadRetryInSeconds      int
 	Version                                     string
+	ClientID                                    string
+	HeartbeatIntervalInSeconds                  int
 }
 
 const AppVersion = "0.0.1"
@@ -26,6 +30,7 @@ func NewConfig() *Config {
 	flag.Parse()
 
 	fullServerAddress := *serverAddress + ":" + *port
+	clientID := fmt.Sprintf("client-%d", time.Now().UnixNano())
 
 	return &Config{
 		ServerAddress:        fullServerAddress,
@@ -34,5 +39,7 @@ func NewConfig() *Config {
 		WaitTimeUntilServerConnectionRetryInSeconds: 60 * DefaulWaitTimeUntilServerConnectionRetryInMinutes,
 		WaitTimeUntilMessageReadRetryInSeconds:      60 * DefaultWaitTimeUntilMessageReadRetryInMinutes,
 		Version:                                     AppVersion,
+		ClientID:                                    clientID,
+		HeartbeatIntervalInSeconds:                  DefaultHeartbeatIntervalInSeconds,
 	}
 }
