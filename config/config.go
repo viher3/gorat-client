@@ -2,8 +2,8 @@ package config
 
 import (
 	"flag"
-	"fmt"
-	"time"
+
+	"github.com/viher3/gorat-client/system"
 )
 
 type Config struct {
@@ -34,7 +34,7 @@ func NewConfig() *Config {
 	flag.Parse()
 
 	fullServerAddress := *serverAddress + ":" + *port
-	clientID := fmt.Sprintf("client-%d", time.Now().UnixNano())
+	clientID := system.GetOrCreateMachineID()
 
 	return &Config{
 		ServerAddress:        fullServerAddress,
