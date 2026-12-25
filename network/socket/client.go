@@ -2,6 +2,7 @@ package socket
 
 import (
 	"bufio"
+	"crypto/tls"
 	"fmt"
 	"net"
 	"sync"
@@ -22,13 +23,29 @@ func ConnectToServer(cnf *config.Config) (*Connection, error) {
 	fmt.Println("Connecting to the server " + cnf.ServerAddress + " ...")
 
 	timeout := time.Duration(cnf.TimeoutInSeconds) * time.Second
-	conn, err := net.DialTimeout("tcp", cnf.ServerAddress, timeout)
+	var conn net.Conn
+	var err error
+
+	if cnf.TLS {
+		dialer := &net.Dialer{Timeout: timeout}
+		tlsCfg := &tls.Config{
+			InsecureSkipVerify: cnf.TLSSkipVerify,
+		}
+		conn, err = tls.DialWithDialer(dialer, "tcp", cnf.ServerAddress, tlsCfg)
+	} else {
+		conn, err = net.DialTimeout("tcp", cnf.ServerAddress, timeout)
+	}
+
 	if err != nil {
 		fmt.Println("Error connecting to the server:", err)
 		return nil, err
 	}
 
-	fmt.Println("Connection success.")
+	if cnf.TLS {
+		fmt.Println("Connection success (TLS).")
+	} else {
+		fmt.Println("Connection success.")
+	}
 
 	scanner := bufio.NewScanner(conn)
 	scanner.Buffer(make([]byte, 0, maxMessageSize), maxMessageSize)

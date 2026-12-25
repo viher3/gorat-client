@@ -15,6 +15,8 @@ type Config struct {
 	Version                                     string
 	ClientID                                    string
 	HeartbeatIntervalInSeconds                  int
+	TLS                                         bool
+	TLSSkipVerify                               bool
 }
 
 const AppVersion = "0.0.1"
@@ -25,6 +27,8 @@ func NewConfig() *Config {
 	serverAddress := flag.String("ip", DefaultServerAddress, "IP address to bind the server")
 	port := flag.String("port", DefaultServerAddressPort, "Port to bind the server")
 	serverConnectionMode := flag.String("mode", ServerConnectionModeSocket, "Server mode (socket or http)")
+	useTLS := flag.Bool("tls", false, "Connect using TLS")
+	tlsSkipVerify := flag.Bool("tls-skip-verify", false, "Skip TLS certificate verification (dev only)")
 
 	// Parse the arguments
 	flag.Parse()
@@ -41,5 +45,7 @@ func NewConfig() *Config {
 		Version:                                     AppVersion,
 		ClientID:                                    clientID,
 		HeartbeatIntervalInSeconds:                  DefaultHeartbeatIntervalInSeconds,
+		TLS:                                         *useTLS,
+		TLSSkipVerify:                               *tlsSkipVerify,
 	}
 }
