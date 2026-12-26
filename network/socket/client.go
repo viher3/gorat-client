@@ -54,6 +54,15 @@ func ConnectToServer(cnf *config.Config) (*Connection, error) {
 }
 
 func SendMessage(c *Connection, message string) error {
+	return c.SendMessage(message)
+}
+
+func ReceiveMessage(c *Connection) (string, error) {
+	return c.ReceiveMessage()
+}
+
+// SendMessage sends a raw message over the connection (method form).
+func (c *Connection) SendMessage(message string) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
@@ -65,7 +74,8 @@ func SendMessage(c *Connection, message string) error {
 	return err
 }
 
-func ReceiveMessage(c *Connection) (string, error) {
+// ReceiveMessage reads the next newline-delimited message (method form).
+func (c *Connection) ReceiveMessage() (string, error) {
 	if c.scanner.Scan() {
 		return c.scanner.Text(), nil
 	}

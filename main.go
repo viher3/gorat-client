@@ -55,9 +55,14 @@ func main() {
 				break
 			}
 
-			resp, err := dispatcher.Dispatch(msg)
+			resp, err := dispatcher.Dispatch(msg, conn)
 			if err != nil {
 				fmt.Println("Dispatch error:", err)
+				continue
+			}
+
+			// Streaming handlers return nil — they manage the connection directly.
+			if resp == nil {
 				continue
 			}
 
