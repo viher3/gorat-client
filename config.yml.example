@@ -1,0 +1,14 @@
+# gorat-client configuration
+# Copy this file to config.yml to use it.
+# If config.yml exists, CLI flags are ignored.
+
+server_address: "localhost:3131"
+mode: "socket"
+timeout: 30
+heartbeat_interval: 30
+connection_retry_seconds: 3
+message_read_retry_seconds: 300
+
+# TLS
+tls: false
+tls_skip_verify: false
